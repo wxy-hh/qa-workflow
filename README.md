@@ -1,9 +1,9 @@
 # qa-workflow
 
-> QA = Quality Assurance，质量保证——以质量保证为纲的研发闭环工作流。
-> 一套可安装的 Agent 技能包：把「需求对齐 → 规格 → TDD → 真实浏览器验收 → 双轴审查 → PR 证据」固化成 Claude Code / Codex / Kimi Code 等编码 Agent 的默认动作。
+> QA = Quality Assurance，质量保证——以质量保证为纲的研发闭环工作流（Schema 7）。
+> 一套可安装的 Agent 技能包：把「需求对齐 → 规格 → TDD 与执行期证伪 → 真实浏览器验收 → 单轮独立审查 → 三态核验交付」固化成 Claude Code / Codex / Kimi Code 等编码 Agent 的默认动作。
 
-**English**: An installable agent-skills pack that turns QA into a closed-loop engineering workflow for coding agents (Claude Code, Codex, Kimi Code, and any agent supported by the [skills](https://skills.sh) installer). It wraps spec-driven development, TDD, real-browser acceptance with screenshot evidence, and a dual-axis (Standards + Spec) review gate into one default pipeline. The core pipeline doc is stack-neutral; stack-specific rules ship as pluggable stack-packs (Next.js included). Docs and prompts are primarily in Chinese; vendored upstream skills remain in English.
+**English**: An installable agent-skills pack (Schema 7) that turns QA into a closed-loop engineering workflow for coding agents (Claude Code, Codex, Kimi Code, and any agent supported by the [skills](https://skills.sh) installer). Its stack-neutral 4-module engine exposes four orthogonal CLI primitives (`init` / `check` / `review` / `ship`) with runtime-dependency OIDs, TS AST diff-scoped falsification, isolated single-package mutation testing, structured browser `QA_PROBE` contracts, a single context-folded review package with one-shot sealing, and a three-state ship receipt with tamper-evident human sign-off. Docs and prompts are primarily in Chinese; vendored upstream skills remain in English.
 
 ---
 
@@ -11,48 +11,51 @@
 
 编码 Agent 的三大失效模式：**需求没对齐就写码**、**声称完成却无证据**、**审查靠自觉**。本工作流的对策是三层结构：
 
-- **软约束**：技能提示词定义默认动作（什么时候该 grill、什么时候必须浏览器验收）；
-- **硬证据**：截图、执行记录、双轴对账表——交付必须挂证据，不允许「完成态话术」；
-- **人类硬闸门**：git 提交需用户确认、PR 人工终审——Agent 永不自己合闸。
+- **软约束**：技能提示词定义默认动作与三车道剪裁（快 / 标准 / 慢），什么时候该拷问、什么时候必须跑真实浏览器验收；
+- **机器证伪**：不维护散文计划、不逐行填对账台账；一切证据落在测试源码、TS AST 变异门禁、结构化 `QA_PROBE` JSON 与 `_qa/state.json` / `ship-receipt.json`；
+- **单轮独立审查 + 人类硬闸门**：全量独立审查严格封顶 1 轮（已废除中途微复核），残余争议与豁免写入 `unresolvedForHuman[]` 交人类 `--accept-human` 防篡改签章；git 提交需用户确认，Agent 永不自己合闸。
 
-流水线核心规范见 [skills/engineering/setup-qa-workflow/templates/qa-workflow.md](./skills/engineering/setup-qa-workflow/templates/qa-workflow.md)（安装后在宿主项目落地为 `docs/agents/qa-workflow.md`），实施细则参考书见 [docs/guide.md](./docs/guide.md)。
+流水线核心规范见 [skills/engineering/setup-qa-workflow/templates/qa-workflow.md](./skills/engineering/setup-qa-workflow/templates/qa-workflow.md)（安装后在宿主项目落地为 `docs/agents/qa-workflow.md`），实施细则参考书见 [docs/guide.md](./docs/guide.md)，架构演进决策见 [docs/adr/0049-schema-7-four-primitive-unified-pipeline.md](./docs/adr/0049-schema-7-four-primitive-unified-pipeline.md)。
 
 ## 流水线全景
 
 ```
 [1. 需求对齐]   /grill-with-docs → 厘清边界，沉淀 GLOSSARY / ADR
-[2. 规格确立]   /to-spec → .scratch/<feature>/spec.md
-[3A. 工单拆解]  /to-tickets（仅跨会话交接或并发派发时触发）
-[3B. 测试规划]  /qa-test-planner → qa-plan.md → qa-check plan → init 建基线并冻结计划
-[4. 编码实现]   /implement → TDD 红绿循环 + qa-run 生成不可覆盖的证据日志
-[5. 浏览器验收] 真实浏览器逐条执行 qa-plan → qa-check acceptance（输出对账表）
-[6. 双轴审查]   collect（发放 challenge）→ /code-review → 子代理自写原文并 seal → 三档分流 → 增量复审（≤2 轮）
-[7. 交付沉淀]   最终交付验证 → qa-check review → /pr 挂 Before/After 证据 → /retro 复盘
+[2. 规格确立]   /to-spec → .scratch/<feature>/spec.md（含 ## 交付命令 或 构建豁免）
+[3A. 拆票]     /to-tickets（慢车道拆工单并标明 Covers） → /qa-test-planner → qa init
+[3B. 接缝规划]  /qa-test-planner（标准车道：P0/P1 接缝、VisualTarget 与 qa init 基线）
+[4. 编码实现]   /implement（默认单会话串行，TDD 红绿循环）
+[5. 浏览器验收] 触及核心链路时执行真实浏览器验收，输出结构化 QA_PROBE 证据并 qa check --run browser-*
+[6. 单轮审查]   qa review（生成单一无损折叠 _qa/review-package.md）→ 用 Skill 调用 /code-review 写 review.json → review --seal（不可逆封存）
+[7. 三态交付]   修复核验 → qa ship（三态核验 + 环境探活 + 同目录构建互斥的并发交付命令）→ ship-receipt.json + report.md → 人工 --accept-human 终审
 ```
 
-中小型改动按「适用范围与剪裁」规则走快车道，不搞教条瀑布流。车道在阶段 1 裁决，实现中发现判错时经用户确认只升不降。
+中小型改动按三车道剪裁：快车道（文案/样式/纯文档/纯测试/≤3 文件确定性小修）走轻量直审；标准车道（单会话可完成的生产行为变更）串行闭环；慢车道（≥3 张有依赖工单或跨多包契约协同）允许最多 2 个互不阻塞的实现子代理。
 
-## 证据链与检查器（Schema 4）
+## 引擎架构与产物（Schema 7）
 
-工作流的核心不是让 Agent「说完成了」，而是让每个完成声明都有机器可对账的产物：
+核心引擎只有 **4 个跨项目通用模块**（核心 `LOC ≤ 2000`、TS AST 正则 `< 50`、零宿主私货、严格无环），统一入口为 `tooling/scripts/qa/cli.mjs`：
 
-| 以前靠自述 | 现在靠产物 |
-| --- | --- |
-| 报告里粘贴的审查原文 | 有 challenge 时审查子代理自写 `review/r<n>-*.md` 并 `seal` 生成 `.source.json` 凭据；无 challenge 的旧轮次由主代理逐字落盘，编号与分流表逐条对账 |
-| 执行记录写 PASS | qa-run 日志里的 `[TC01-1] PASS 实测：…` 标记；unit/integration 写「测试文件 › 用例标题」绑定 |
-| 「我用的是真实输入」 | `scripts/` 静态扫描：绕过登录与脚本内登录硬失败，页面内模拟输入与响应注入标注 |
-| 「已修」 | 分流表「验证证据」列指向修复后产生的日志或截图 |
-| 人工逐行对照 spec | `qa-check acceptance` 输出的对账表：状态 + 冻结／当前断言 ↔ 实测值 |
+| 命令 | 时机 | 作用 |
+| --- | --- | --- |
+| `node tooling/scripts/qa/cli.mjs init <dir> -- <scope...>` | 写第一行代码前 | 用临时 `GIT_INDEX_FILE` 计算 `baseTreeOid` 固化基线（零污染 `.git/index`）；`--add` 默认按 `baseCommit` 合并 |
+| `node tooling/scripts/qa/cli.mjs check <dir>` | 实现与验收期 | 并发 `typecheck/lint/affected_tests`（引擎改动自动路由 `qa_engine_tests`）+ Diff-Scoped TS AST 预检 + 安全并行单包源码变异 + 双树 `codeTreeOid`/`runtimeDepsOid` 依赖闭合 + 结构化 `QA_PROBE` 守卫 |
+| `node tooling/scripts/qa/cli.mjs review <dir>` | `check` 全绿后 | 生成单一无损折叠审查包 `_qa/review-package.md`；`--seal` 校验一次性 `nonce` 封存 `review.json`（禁止重封与审后偷改） |
+| `node tooling/scripts/qa/cli.mjs ship <dir>` | 修复后交付 | 三态核验（反假修复、Post-Review 作用域守卫、`probeContract` 契约验真、单文件 100% 豁免强制升级人工签章）+ 环境探活 + 交付命令执行（非构建命令并发，同目录构建互斥串行）→ 防篡改 `ship-receipt.json` 与 1 页 `report.md` |
 
-`/setup-qa-workflow` 会把三个零依赖检查器安装到宿主项目的 `tooling/scripts/`：
+`ship`（含 `--accept-human`）统一三态退出码：**`READY → 0`、`NEEDS_HUMAN_DECISION → 2`、`BLOCKED → 1`**。部分签章未签完返回 `2`；交付命令失败或 `--decision reject` 判 `BLOCKED` 返回 `1`。`READY` 只表示机器校验与交付命令通过，不替代人工终审。
 
-- `qa-check.mjs <plan|acceptance|review> <feature-dir>`：阶段边界显式运行的聚合检查器；
-- `qa-run.mjs <feature-dir> <标签> -- <命令>`：带 tree 哈希与时间戳的不可覆盖证据日志；
-- `review-package.mjs <init|add|collect|seal> <feature-dir>`：开工前快照、范围白名单、审查包与审查来源凭据。
+### 核心零私货与项目规则插件
 
-审查来源按证据分级（ADR-0048）：`collect` 发放一次性 challenge；审查子代理自写原文并 `seal` 生成 `.source.json` 凭据，`qa-check review` 输出「来源核验」强度行——同 nonce 的 Claude Code 转录为「转录（强）」，只有自述凭据为「自述凭据（弱）」，都没有为「未核验（人工）」。强度行不改变 PASS / BLOCKED 语义，弱档不能称来源已核验。
+`/setup-qa-workflow` 会把 **6 个通用脚本**安装到宿主项目的 `tooling/scripts/`，并按项目探测结果生成插件 `tooling/scripts/qa-rules.mjs`：
 
-检查器只对机械可修的缺口硬失败（漏编号、漏标记、绑定写错）；实测值是否真的证明断言、证据语义是否成立，交给 `qa-check acceptance` 的对账表、独立审查和人工终审。`结果: PASS` 只称「机器校验通过」，不构成交付授权。
+- `qa/cli.mjs`：4 原语 CLI 入口与三态退出码；
+- `qa/core-git.mjs`：双树 OID、diff 解析、基线初始化与临时 worktree 辅助；
+- `qa/falsify.mjs`：TS AST 预检（自动探测宿主 `typescript`，无则降级凭据检查）、单包变异门禁、`runCheck` 缓存与脚本绕过/混改拦截；
+- `qa/review-once.mjs`：单轮折叠审查包、`seal` 与 `ship` 三态核验及目录互斥调度；
+- `qa-browser-helper.mjs`：浏览器几何/触控热区/探针 `QA_PROBE` 发射辅助；
+- `qa-worktree.mjs`：隔离 worktree 创建与只读 `finish` 预演复用；
+- 宿主插件 `qa-rules.mjs`（源自内置 `qa-rules.template.mjs`）：`__IN_SCOPE__`、`__PACKAGE_ROOT__`、`__WORKSPACE_PACKAGES__`、`__CHECK_COMMANDS__`、`__AFFECTED_TEST_ARGV__`、`__MUTATION_RUNNER__` 替换后决定跑哪些测试、单包变异 runner 以及可选项目 AST 规则。
 
 ## 安装
 
@@ -76,14 +79,12 @@ curl -fsSL https://raw.githubusercontent.com/wxy-hh/qa-workflow/main/scripts/ins
 # Kimi Code 项目级目录：curl -fsSL <同上地址> | bash -s -- ./.agents/skills
 ```
 
-  脚本幂等、只覆盖本包自带的技能，不碰目录中的其他技能。然后 `git add .claude/skills` 提交，成员 clone 即用（首次需信任工作区）；跟进本仓库更新时重跑同一行命令即可，或改用 git submodule / subtree；
+  脚本幂等、只覆盖本包自带的技能，不碰目录中的其他技能。然后 `git add .claude/skills` 提交，成员 clone 即用（首次需信任工作区）；跟进本仓库更新时重跑同一行命令即可。
 - **方式 B：插件机制项目作用域**——本机已 add 过市场的前提下执行：
 
 ```bash
 claude plugin install qa-workflow@wxy-hh --scope project
 ```
-
-  该命令把启用记录写入项目 `.claude/settings.json`（`enabledPlugins`），提交后对所有成员生效。注意：外部源插件不会随 clone 自动下载，每名成员首次仍需在本机执行过一次 `claude plugin install`（任意作用域）。
 
 ### Codex
 
@@ -94,129 +95,86 @@ codex plugin marketplace add wxy-hh/qa-workflow
 codex plugin add qa-workflow@wxy-hh
 ```
 
-**项目级**：插件本体仍安装在用户级缓存，项目级控制「本仓库是否启用」——在宿主仓库提交 `.codex/config.toml`：
+**项目级**：在宿主仓库提交 `.codex/config.toml`（项目需已被 trust）：
 
 ```toml
 [plugins."qa-workflow@wxy-hh"]
 enabled = true
 ```
 
-项目需已被 trust；项目配置覆盖用户级配置，成员 clone 后本仓库自动启用该插件。
-
 ### Kimi Code / 其他 agent（经 skills.sh 安装器）
-
-**项目级（默认）**：在宿主仓库根目录执行，技能落盘 `./.claude/skills/` 或 `./.agents/skills/`，提交入库即团队共享：
 
 ```bash
 npx skills@latest add wxy-hh/qa-workflow            # 按提示选择你的 agent
-# 或显式指定：npx skills@latest add wxy-hh/qa-workflow -a <agent>
 ```
 
-**用户级**：把技能目录改放到用户技能目录（如 Kimi Code 的 `~/.kimi-code/skills/`），本机所有项目共享。
+## 快速开始（安装后初始化）
 
-**手动安装**：推荐直接运行 `scripts/install.sh`（见上方方式 A，避免拷错层级）；或克隆本仓库后手动把 `skills/` 两个分组目录下需要的**技能文件夹**（不含 `engineering/`、`productivity/` 分组层）平铺拷入宿主项目的技能目录，正确形态为 `.claude/skills/to-spec/SKILL.md`（或 `.agents/skills/to-spec/SKILL.md`）。
+技能装好后，在**宿主项目**里执行（全程由 Agent 完成，无需手动拷贝模板）：
 
-## 快速开始
-
-技能装好后，**全程无需手动拷贝或编辑任何文件**——以下步骤都由 Agent 执行，文档生成、`CLAUDE.md`/`AGENTS.md` 指令块注入均为 Agent 自动写入，你只需在确认环节核对参数。在**宿主项目**里按顺序执行：
-
-0. **确认技能可见**：重开一个会话，让 Agent 列出可用技能（或直接输入 `/` 看补全），应能看到 `setup-qa-workflow`、`qa-test-planner`、`to-spec` 等；看不到时先查下方 FAQ；
-1. `/setup-matt-pocock-skills` —— 配置工单追踪（GitHub/GitLab/本地 markdown，无远端仓库的项目推荐本地 markdown）、分诊标签、领域文档位置；
-2. `/setup-qa-workflow` —— 探测项目参数（启动命令、端口、E2E、核心链路、技术栈），与你确认后生成 `docs/agents/qa-workflow.md`、拷贝 `docs/agents/prompt-shortcuts.md`、向 `CLAUDE.md`/`AGENTS.md` 注入 QA 门禁指令块、把三个零依赖检查器安装到 `tooling/scripts/`、按需并入技术栈适配包。幂等，可安全重跑；
-3. **自检**：Agent 输出环境自检清单（dev 服务器探活、浏览器工具、密钥文件、异步链路、`qa-check.mjs --help`），按清单补齐缺失项即完成接入。
-
-之后正常提需求即可，Agent 会在每轮回复首部声明门禁自检状态（阶段/车道/核心链路判定/验收计划/审查状态）。
+0. **确认技能可见**：重开会话，确认能看到 `setup-qa-workflow`、`qa-test-planner`、`to-spec`、`implement`、`code-review` 等技能；
+1. **运行 `/setup-qa-workflow`**（单入口自包含安装，已内置问题跟踪与工程约定初始化，**无需再跑其他前置配置技能**）：
+   - 探测仓库远端、工作区包结构、包管理器与脚本、源码目录与测试运行器、浏览器能力；
+   - 与你确认 Section A–E：问题跟踪器（GitHub / GitLab / 本地 Markdown `.scratch/`）、分诊标签（仅当已装 `triage` 技能时询问）、领域文档布局、QA 引擎参数与目标指令文件（`CLAUDE.md` 或 `AGENTS.md`，绝不写符号链接假路径）；
+   - 生成 `docs/agents/{issue-tracker,domain,qa-workflow,...}.md`，复制 6 个通用脚本到 `tooling/scripts/` 并生成宿主插件 `qa-rules.mjs`；
+   - 向指令文件原地写入/更新 `## Agent skills` 与 QA 门禁区块（幂等，不覆盖周边定制），并按 `templates/skill-customizations.md` 补齐技能定制。
+2. **自检**：安装器会自动执行冒烟检查（`cli.mjs --help` 输出 4 原语、`qa-rules.mjs` 可加载 `mutationConfig` 与 `checkCommands`、探测 `typescript` 是否可用）。
+3. 之后正常提需求即可，Agent 会按 `CLAUDE.md`/`AGENTS.md` 中的门禁准则执行。
 
 ## 日常使用（口令速查）
 
 | 场景 | 口令 | 走向 |
 | --- | --- | --- |
-| 新特性（多会话/跨模块/触及核心链路） | 「用 qa-workflow 做 XXX」或直接开聊 | 慢车道全流程：grill → spec → to-tickets → qa-plan → TDD → 浏览器验收 → 双轴审查 → PR 证据 |
-| 中型改动（单会话可完成） | 直接描述需求 | 标准车道：grill → spec → qa-plan → implement → 验收 → 双轴审查 |
-| 小型修复（文案/样式/单点 Bug） | 直接描述 | 快车道：implement + TDD；触及核心链路时补 P0 浏览器验收 |
+| 新特性（标准车道，单会话） | 直接描述需求或「用 qa-workflow 做 XXX」 | `grill` → `to-spec` → `qa-test-planner` → `implement` → `qa check` / 浏览器 `QA_PROBE` → `qa review` + `code-review` → `qa ship` |
+| 复杂特性（慢车道） | 明确要求拆票/慢车道 | `grill-with-docs` → `to-spec` → `to-tickets` → `qa-test-planner` → `implement-spec`（最多 2 并行）→ 审查与交付 |
+| 小型修复（快车道） | 直接描述 bug 或文案/样式修改 | 快车道轻量闭环（纯测试修复豁免浏览器阶段） |
+| 缺陷排查 | `/diagnosing-bugs` | 复现红灯签名、假设插桩验证后再修复 |
 | 计划没想清楚 | `/grill-me` | 逐题拷问决策树直到收敛 |
-| 会话交接 | `/handoff` | 跨人用 `docs/handoff/` 入库交接，同机续接写 `.scratch/<feature>/handoff.md` |
-| 会话复盘 | `/retro` | 以审查原文与工具轨迹为准，沉淀环境改进建议 |
+| 会话交接 | `/handoff` | 跨人写 `docs/handoff/`，同机写 `.scratch/<feature>/handoff.md`（附 `_qa/state.json` 指针） |
+| 会话复盘 | `/retro` | 以 `_qa/events.jsonl`、审查凭据与工具轨迹为准沉淀改进 |
 
 ## 更新、卸载与重装
 
-**更新**：
-
-- **插件通道**（Claude Code / Codex）：插件随市场源更新，按各自工具的更新机制执行（Claude Code 后台自动更新或 `claude plugin update`；Codex 用 `codex plugin marketplace upgrade`）；
-- **skills.sh 通道**：`npx skills@latest update`，再 `npx skills@latest add wxy-hh/qa-workflow` 领取新技能；
-- **重跑 setup**：`/setup-qa-workflow` 有幂等护栏——已生成 `docs/agents/qa-workflow.md` 时不覆盖任何文件，只重跑环境自检；项目参数（端口/命令/核心链路）变化时直接编辑 `docs/agents/qa-workflow.md`，无需重跑。
-
-**卸载**：
-
-```bash
-# Claude Code（按安装时的作用域加 -s project；不再需要市场源时再执行第二条）
-claude plugin uninstall qa-workflow@wxy-hh
-claude plugin marketplace remove wxy-hh
-
-# Codex
-codex plugin remove qa-workflow@wxy-hh
-codex plugin marketplace remove wxy-hh
-```
-
-- **Kimi Code / skills.sh / 手动安装**：运行卸载脚本（删除清单以 `plugin.json` 为准，只删本包技能、不碰其他技能）：
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/wxy-hh/qa-workflow/main/scripts/uninstall.sh | bash
-```
-
-  或手动删除技能目录中本包带入的 20 个技能文件夹；存在 `skills-lock.json` 时同步删除对应条目；
-- **项目级启用痕迹**：删除宿主仓库 `.claude/settings.json` 的 `enabledPlugins` 条目、`.codex/config.toml` 的 `[plugins."qa-workflow@wxy-hh"]` 段（按使用过的通道清理）；
-- **setup 生成物**（所有通道通用，按需）：移除指令文件（`CLAUDE.md`/`AGENTS.md`）中的 QA 指令块、`docs/agents/qa-workflow.md`、`docs/agents/prompt-shortcuts.md`；`docs/agents/issue-tracker.md` 等基础配置与 `docs/handoff/` 交接档案属项目资产，通常保留。
-
-
-## 常见问题（FAQ）
-
-- **宿主已装过 mattpocock/skills（如 `grill-me`、`to-spec`），再装本包会怎样**：技能以 `name` 为主键。同一技能目录安装时同名文件夹被本包覆盖（拿到带 qa-workflow 定制的版本，推荐）；跨通道混装（上游走插件 + 本包走项目目录）会出现重名条目，模型可能误调无定制的上游版导致验收钩子被静默跳过——**一个项目只留一份来源**。若宿主对上游技能有本地魔改，安装前先 diff 备份；若想保留上游原版不动，`/setup-qa-workflow` 的「技能定制核验与修复」步骤会对缺失的定制就地补注（幂等），但上游版本过新时注入锚点可能失配，需人工核对。
-- **装了技能但 Agent 看不到**：确认安装到了当前 agent 对应的技能目录（Claude Code 为 `.claude/skills/`，Kimi Code 为 `.agents/skills/`），并重开会话刷新技能清单；`npx skills add` 时用 `-a <agent>` 显式指定目标。手动拷贝时最常见的坑是多套了一层分组目录——正确形态是 `.claude/skills/<技能名>/SKILL.md`，不是 `.claude/skills/engineering/<技能名>/SKILL.md`。
-- **阶段 5 探活失败**：先用项目探活命令检查端口与应用锚点，未就绪时后台拉起项目的 dev 命令；仍失败时按 setup 输出的环境自检清单逐项排查（依赖未装、密钥缺失、worker 未起）。
-- **没有 ego-browser（非 macOS）**：属预期场景，阶段 5 自动降级 Playwright（MCP 或原生驱动），流水线不阻断；建议另行 `playwright install` 备好无头浏览器。
-- **生成的文档里残留 `{CORE_LINKS}` 等占位符**：说明 setup 的确认步骤被跳过——重跑 `/setup-qa-workflow`，或直接全文替换为项目的实际值。
-- **想裁剪流程**：直接编辑宿主项目的 `docs/agents/qa-workflow.md`（它是生成物，归项目所有）；裁剪原则见其「流程自身的剪裁」一节。
-
-## 技术栈适配（stack-packs）
-
-核心规范是栈中立的（端口、启动命令等以占位符在 setup 时落定）；栈私有规则做成适配包，由 `/setup-qa-workflow` 检测依赖后自动并入生成的规范：
-
-- [Next.js](./skills/engineering/setup-qa-workflow/templates/stack-packs/nextjs.md)：SSR 水合锚点、禁止 networkidle、dev 首编译预算、RSC 边界、dev/build 行为差异。
-
-欢迎 PR 贡献更多栈适配包（Vite SPA、Expo、FastAPI……）。
+- **更新**：插件通道用 `claude plugin update qa-workflow@wxy-hh` 或市场源更新；脚本安装方式重跑 `scripts/install.sh`。已安装到宿主仓库的引擎与规范升级时，重跑 `/setup-qa-workflow`（有幂等护栏：已有 `qa-rules.mjs` / `qa-workflow.md` 或核心脚本不直接覆盖，会报告差异供确认）。
+- **卸载**：运行 `scripts/uninstall.sh`（按 `plugin.json` 清单删除本包技能，并兼容清理 0.x 版本遗留的已合并旧配置目录），或按 Claude Code / Codex 插件机制卸载。
+- **setup 生成物清理**（按需）：移除指令文件中的 QA 指令块、`docs/agents/qa-workflow.md`、`tooling/scripts/qa/` 与 `qa-rules.mjs`（若该仓库不再使用本工作流）。
 
 ## 浏览器工具依赖（可插拔）
 
-阶段 5 需要一个真实浏览器自动化工具，**本仓库不捆绑**，任选其一：
+阶段 5 需要真实浏览器自动化工具，**本包不捆绑**，按宿主能力与视口需求选择：
 
-- [`ego-browser`](https://github.com/citrolabs/ego-lite)（推荐，macOS）：真实登录态、可视窗口、人机接管、批处理省 token；
-- Playwright（MCP 或原生驱动）：跨平台降级通道，同时承担无头 CI 回归固化职责；原生 Node 驱动要求宿主根 `package.json` 将 `playwright` 声明为**根级直接开发依赖**，仅安装在工作区子包中不够，安装器只检测并报告缺口，不修改宿主清单。
+- **Playwright**（轻量 DOM/视口断言、无需桌面登录态时优先）：探针脚本用 `qa-browser-helper.mjs` 的 `createMarker()` / `emitQaProbe()` 输出结构化 `QA_PROBE` JSON；原生驱动建议宿主声明根级 `playwright` 依赖；
+- **`ego-browser`**（需复用桌面真实登录态时）：在可见窗口完成交互并通过 `emitQaProbe` 输出 `QA_PROBE`；
+- 浏览器探针命令用 `node tooling/scripts/qa/cli.mjs check <dir> --run browser-<标签> -- <命令>` 登记 `kind: 'browser'` 证据；仅有 `exit 0` 而无 `QA_PROBE` 判为 `BROWSER_NO_STRUCTURED_PROBE`。
 
 ## 仓库导览
 
 ```
-skills/engineering/   工程技能：setup-qa-workflow、qa-test-planner、to-spec、to-tickets、
-                      implement、implement-spec、tdd、code-review、pr、retro、
-                      grill-with-docs、diagnosing-bugs、improve-codebase-architecture、
-                      codebase-design、domain-modeling、setup-matt-pocock-skills
-skills/productivity/  效能技能：grill-me、grilling、handoff、writing-great-skills
-docs/qa-workflow.md   核心规范模板（安装后在宿主项目落地为 docs/agents/qa-workflow.md）
-docs/guide.md         实施细则参考书（为什么这么做 + 怎么做）
-docs/adr/             QA 工作流自身的架构决策记录（Schema 4、证据绑定、审查来源核验等）
-docs/teach/           教学材料与学习记录
-tests/                检查器、审查包与文档契约测试
-skills/engineering/setup-qa-workflow/templates/  安装模板与 qa-check / qa-run / review-package
+skills/engineering/   工程技能（18 个）：setup-qa-workflow（自包含安装器与模板）、qa-test-planner、
+                      to-spec、to-tickets、implement、implement-spec、tdd、code-review（含 references/）、
+                      pr、retro、grill-with-docs、diagnosing-bugs、improve-codebase-architecture、
+                      codebase-design、domain-modeling、triage、wayfinder、resolving-merge-conflicts
+skills/productivity/  效能技能（4 个）：grill-me、grilling、handoff、writing-great-skills
+docs/qa-workflow.md   核心规范（与技能内 templates/qa-workflow.md 同步）
+docs/guide.md         实施细则与常见问题参考书
+docs/adr/             历史架构决策记录与 Schema 7 统一决策（0049）
+tests/                Schema 7 引擎与文档契约测试（针对技能模板内的 6 个通用脚本正本直接测试）
 ```
 
 ## 与上游的关系
 
-本仓库的 18 个基础技能 vendored 自 [mattpocock/skills](https://github.com/mattpocock/skills)（MIT），并打入了 qa-workflow 定制（定制点以「项目定制」标记，见 [NOTICE](./NOTICE)）。自研部分为 `setup-qa-workflow` 与 `qa-test-planner`。
+本仓库多数基础技能 vendored 自 [mattpocock/skills](https://github.com/mattpocock/skills)（MIT），并打入了 qa-workflow Schema 7 定制（见 [NOTICE](./NOTICE)）。自研部分为 `setup-qa-workflow`、`qa-test-planner` 及 Schema 7 引擎与文档体系。
 
 ## 贡献
 
-- 新的 stack-pack、缺陷修复、规则改进：直接提 Issue 或 PR；
-- 提交前请跑 `node scripts/lint.mjs`（校验 frontmatter、占位符、内部链接与私货词）和 `node --test tests/*.test.mjs`（工具行为与文档契约）。
+提交前请在本仓库根目录运行：
+
+```bash
+npm install   # 仅安装 devDependencies（typescript）供引擎 AST 测试使用
+npm run check # 依次执行 node scripts/lint.mjs 与 node --test tests/*.test.mjs
+```
+
+`lint.mjs` 校验技能 frontmatter、宿主私货词、Markdown 内部链接、`plugin.json` 与磁盘技能一一对应及模板占位符白名单；测试套件覆盖 4 模块引擎的 LOC/正则物理预算、零宿主私货、构建目录互斥、三态退出码与全链路集成。
 
 ## License
 

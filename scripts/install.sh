@@ -36,4 +36,4 @@ for group in engineering productivity; do
 done
 
 echo ">> 已安装 ${count} 个技能到 ${TARGET}（平铺，形如 <技能目录>/<技能名>/SKILL.md）"
-echo ">> 下一步：在宿主项目的 agent 会话中依次运行 /setup-matt-pocock-skills 与 /setup-qa-workflow"
+echo ">> 下一步：在宿主项目的 agent 会话中直接运行 /setup-qa-workflow（一站式完成问题跟踪、分诊标签、领域文档与 Schema 7 QA 闭环安装，无需前置技能）"

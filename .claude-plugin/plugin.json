@@ -1,7 +1,7 @@
 {
   "name": "qa-workflow",
-  "version": "0.3.0",
-  "description": "QA closed-loop engineering workflow for coding agents: spec-driven development, TDD, real-browser acceptance with evidence, and dual-axis review. 以质量保证为纲的研发闭环工作流。",
+  "version": "1.0.0",
+  "description": "QA closed-loop engineering workflow for coding agents (Schema 7): spec-driven development, TDD & deterministic falsification, real-browser QA_PROBE acceptance, single-round independent review, and three-state delivery. 以质量保证为纲的研发闭环工作流。",
   "author": {
     "name": "位笑雨",
     "url": "https://github.com/wxy-hh"
@@ -16,12 +16,13 @@
     "tdd",
     "code-review",
     "browser-testing",
-    "spec-driven"
+    "spec-driven",
+    "mutation-testing",
+    "ai-agents"
   ],
   "skills": [
     "./skills/engineering/setup-qa-workflow",
     "./skills/engineering/qa-test-planner",
-    "./skills/engineering/setup-matt-pocock-skills",
     "./skills/engineering/to-spec",
     "./skills/engineering/to-tickets",
     "./skills/engineering/implement",
@@ -35,6 +36,9 @@
     "./skills/engineering/improve-codebase-architecture",
     "./skills/engineering/codebase-design",
     "./skills/engineering/domain-modeling",
+    "./skills/engineering/triage",
+    "./skills/engineering/wayfinder",
+    "./skills/engineering/resolving-merge-conflicts",
     "./skills/productivity/grill-me",
     "./skills/productivity/grilling",
     "./skills/productivity/handoff",

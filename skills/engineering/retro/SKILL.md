@@ -8,11 +8,9 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 
 ## Steps
 
-1. Call the Skill tool with `writing-great-skills` for the writing style guide.
+1. Read the primary sources for the session the user specifies. This may mean searching through session logs on this machine. If the user doesn't specify a session, default to the current one.
 
-2. Read the primary sources for the session the user specifies. This may mean searching through session logs on this machine. If the user doesn't specify a session, default to the current one.
-
-3. Look for candidates for improvement in these categories.
+2. Look for candidates for improvement in these categories.
 
 - **Navigation**: how easy was it for the agent to find the right files? Are there hidden dependencies between files? Would a **navigation pointer** make it easier? _Use when_ the session took a long time to find a piece of information.
 - **Automated checks**: are there automated checks that could catch errors the agent made? Linting, typing, tests, filesystem linters? Read the repo's own check command first (its `package.json`/build-tool `lint`/`check` scripts, its CI workflow), so a check that already exists but sits unwired or silently broken is the finding, not a reinvention. A repo with no **guardrail** (no pre-commit hook and no CI job running its lint/typecheck/test command) is itself a finding: an un-linted repo is a standing missed opportunity, not a neutral default. _Use when_ the agent made a mistake an automated check could have caught, or the repo has no guardrail at all.
@@ -23,7 +21,7 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 - **Workflow friction（流程摩擦）**：`docs/agents/qa-workflow.md` 中哪些流程步骤消耗了轮次/token 却没有产出（没抓到缺陷、没改变决策）？每次都执行但永远全绿的检查是噪声，不是 no-op——提案降级或删除。_Use when_ 会话按 QA 工作流执行后，某个强制步骤感觉纯属仪式。
 - **Information access**: look for opportunities to increase the agent's access to information. Teeing dev server logs, readonly access to third-party services. _Use when_ a crucial piece of information was not available to the agent.
 
-4. Present these candidates to the user, in order of severity.
+3. Present these candidates to the user, in order of severity.
 
 ## Reference
 
@@ -46,7 +44,9 @@ You have access to several files in the repo:
 
 ## 项目定制（上游升级时保留本节）
 
-- 以工具轨迹（命令、技能加载行、子代理调用）和实际产物（spec、qa-plan、`_qa/prechange/`、`scripts/`、证据日志、截图）为准，不以交付汇报或自检门禁的自述为准。
-- 审查结论以 `review/` 原文与子代理转录（Claude Code 会话目录下 `subagents/agent-*.jsonl`）为准，不以 review-report 为准；逐个编号核对分流表有无漏列、改档或编造。
+- 以工具轨迹（命令、技能加载行、子代理调用）和实际产物（`spec.md`、`_qa/state.json`、`scripts/`、`_qa/logs/`、截图）为准，不以交付汇报或自检门禁的自述为准。
+- 按特性目录内全部文件与截图的最后修改时间，检索所有晚于特性建档的关联会话（含跨天续跑与交付后复验），不只分析用户指定的单个会话。
+- 必须用宿主图像读取工具抽查真实截图图像与 `scripts/` 过程脚本逻辑（如 Kimi Code 用 `ReadMediaFile`、Claude Code 用 `Read`），不能只核对日志文本或 `cli.mjs` 输出。
+- 审查结论以 `review.json` 原文、`ship-receipt.json` 及子代理转录（Claude Code 会话目录下 `subagents/agent-*.jsonl`）为准，不以只读视图 `report.md` 为准。
 - 只列带出处（文件与行号、命令或日志路径）的事实与偏差，不给百分比、“完全符合”“标杆”这类结论。
 - 建议在新会话复盘，但不强制。

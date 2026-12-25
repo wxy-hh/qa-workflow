@@ -1,0 +1,15 @@
+{
+  "name": "qa-workflow-dev",
+  "version": "1.0.0",
+  "private": true,
+  "description": "通用仓开发与测试配置（不参与技能包分发；运行时插件元数据见 .claude-plugin/plugin.json）",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "lint": "node scripts/lint.mjs",
+    "check": "npm run lint && npm test"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

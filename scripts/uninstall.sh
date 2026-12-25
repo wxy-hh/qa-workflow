@@ -28,5 +28,12 @@ for name in $(printf '%s' "$MANIFEST" | sed -n 's:.*"\./skills/[^"]*/\([^"]*\)".
   fi
 done
 
+# 兼容清理 0.x 版本遗留、已合并进 setup-qa-workflow 的 setup-matt-pocock-skills 目录
+if [ -d "$TARGET/setup-matt-pocock-skills" ]; then
+  rm -rf "${TARGET:?}/setup-matt-pocock-skills"
+  count=$((count + 1))
+  echo ">> 顺带清理旧版遗留技能目录：setup-matt-pocock-skills"
+fi
+
 echo ">> 已从 ${TARGET} 卸载 ${count} 个技能"
 echo ">> 提醒：setup 生成物（docs/agents/qa-workflow.md、指令文件中的 QA 指令块等）如需清理请按 README「卸载」一节处理"

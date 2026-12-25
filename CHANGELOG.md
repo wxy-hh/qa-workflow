@@ -4,6 +4,34 @@
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
+### 重大变更（破坏性升级：Schema 4 → Schema 7）
+
+- **四原语统一引擎取代 Schema 4 三检查器**：移除 `qa-check.mjs`、`qa-run.mjs`、`review-package.mjs` 模板及 `qa-plan.md` 对账台账机制，统一为 `tooling/scripts/qa/cli.mjs` 的 `init` / `check` / `review` / `ship` 四个正交原语。
+- **核心 4 模块 + 宿主规则插件架构**：通用核心收敛为 `qa/{cli,core-git,falsify,review-once}.mjs`（核心 LOC ≤ 2,000、TS AST 正则 < 50、零宿主私货、零反向插件依赖），宿主规则由安装器按项目探测参数生成的 `tooling/scripts/qa-rules.mjs` 插件注入（含工作区包映射钩子 `readWorkspacePackageMap`）。
+- **单轮独立审查 + 一次性封存取代多轮复审**：废除 ≤2 轮自动增量复审与中途微复核；`review` 生成单一无损折叠 `_qa/review-package.md`，以一次性 `nonce` 封存 `review.json`，`ship` 执行三态核验（反假修复、Post-Review 作用域守卫、声明式 `probeContract` 契约验真、全文件豁免强制升级人工签章）。
+- **统一三态退出码与目录互斥并发**：`ship` 与 `ship --accept-human` 均返回 `READY=0` / `NEEDS_HUMAN_DECISION=2` / `BLOCKED=1`（部分签章未完返回 `2`）；交付命令中非构建命令全并发，同目录构建/类型检查命令互斥串行，根级未指定目录构建归 `@all` 全局互斥。
+
+### 新增
+
+- **自包含 `/setup-qa-workflow`**：吸收原 `setup-matt-pocock-skills` 的问题跟踪器、分诊标签与领域文档配置能力，内置 6 个通用脚本镜像与 `qa-rules.template.mjs`，新项目一次初始化即可接入，无需前置运行其他 setup 技能。
+- **新增分发技能**：`triage`（分诊标签与工作流）、`wayfinder`（跨会话问题导航）、`resolving-merge-conflicts`（合并冲突处理），供 `setup-qa-workflow` 与流水线按需协同。
+- 内置浏览器辅助模块 `qa-browser-helper.mjs` 与隔离 worktree 辅助 `qa-worktree.mjs`，支持结构化 `QA_PROBE` 探针与隔离 worktree 只读 `finish` 预演复用。
+- 新增 Schema 7 架构决策记录 `docs/adr/0049-schema-7-four-primitive-unified-pipeline.md`。
+- 测试体系全面切换为 Schema 7 引擎测试（直接针对技能模板内的 6 个通用脚本正本测试，覆盖物理预算、契约、端到端 `init→check→review→seal→ship` 集成与构建互斥锁）。
+
+### 移除
+
+- 移除独立技能 `setup-matt-pocock-skills`（能力已并入 `setup-qa-workflow`）；`scripts/uninstall.sh` 支持顺带清理旧版遗留目录。
+- 移除 Schema 4 时代的 `templates/stack-packs/` 引用与旧三检查器测试集。
+
+### 升级提示
+
+已使用 0.x（Schema 4）的项目升级技能包后，请在仓库中重跑 `/setup-qa-workflow` 按差异提示迁移配置与脚本（安装器默认不强行覆盖宿主已有的 `qa-rules.mjs`、`docs/agents/qa-workflow.md` 等定制文件）。旧脚本 `tooling/scripts/qa-check.mjs` 等若不再使用可手动删除。
+
+
+
 ## [0.3.0] - 2026-11-09
 
 ### 新增

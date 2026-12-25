@@ -9,7 +9,7 @@
     {
       "name": "qa-workflow",
       "source": "./",
-      "description": "QA closed-loop engineering workflow for coding agents: spec → tickets/qa-plan → TDD → real-browser acceptance → dual-axis review → PR evidence.",
+      "description": "QA 闭环工作流（Schema 7）：spec → tickets/接缝规划 → TDD 与执行期证伪 → 浏览器 QA_PROBE 实测 → 单轮独立审查 → 三态核验交付。",
       "category": "engineering",
       "keywords": [
         "qa",
@@ -18,7 +18,8 @@
         "skills",
         "tdd",
         "code-review",
-        "browser-testing"
+        "browser-testing",
+        "mutation-testing"
       ]
     }
   ]

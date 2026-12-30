@@ -115,6 +115,41 @@ test('vNext2-Contract-3: 安装模板文档零本仓私货且零旧版 QA 符号
   }
 });
 
+test('快捷键安装契约：宿主指令和安装说明指向同一文档，旧版文档允许跳过推荐', async () => {
+  const setup = await fs.readFile(path.join(TPL_DIR, '../SKILL.md'), 'utf8');
+  const directive = await fs.readFile(path.join(TPL_DIR, 'claude-qa-directive.md'), 'utf8');
+  const target = 'docs/agents/prompt-shortcuts.md';
+  const install = setup.split('\n').find((line) => line.includes(target) && line.includes('templates/prompt-shortcuts.md'));
+  assert.ok(install?.includes('缺失') && install.includes('原样保留'));
+  const entry = directive.split(/^### /m).find((section) => section.includes(target));
+  assert.ok(entry?.includes('主动推荐'), '宿主默认指令缺少快捷键入口');
+  assert.match(entry, /缺失.*跳过/);
+  assert.match(entry, /最多一条/);
+  assert.match(entry, /明确接受/);
+});
+
+test('快捷键推荐表只引用有口令的自由 Prompt，包含两种审查问法，不派发技能', async () => {
+  const text = await fs.readFile(path.join(TPL_DIR, 'prompt-shortcuts.md'), 'utf8');
+  const section = (title) => {
+    const block = text.split(/^## /m).find((part) => part.startsWith(title + '\n'));
+    assert.ok(block, `缺少快捷键章节 ${title}`);
+    return block;
+  };
+  const rules = section('主动推荐');
+  const prompts = section('自由 Prompt');
+  // 跳过表头和 Markdown 分隔行。
+  const rows = rules.split('\n').filter((line) => line.startsWith('|')).slice(2)
+    .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  const names = rows.map(([name]) => name);
+  assert.deepEqual(names.sort(), ['第一性原理', '钢人论证', '假设审计', '对抗性审查', '事前验尸', '二阶思考', '消融实验'].sort());
+  const examples = prompts.match(/「[^」\n]+」/g) ?? [];
+  for (const [name, situation] of rows) {
+    assert.ok(situation, `${name} 缺少场景`);
+    assert.ok(examples.some((example) => example.includes(name)), `${name} 缺少可直接使用的口令`);
+  }
+  assert.doesNotMatch(rules, /\/[a-z][a-z-]+/);
+});
+
 test('vNext2-Contract-5: setup-qa-workflow 内置 6 个通用脚本镜像与源脚本逐字节一致', async () => {
   const expected = ['qa/cli.mjs', 'qa/core-git.mjs', 'qa/falsify.mjs', 'qa/review-once.mjs', 'qa-browser-helper.mjs', 'qa-worktree.mjs'];
   for (const rel of expected) {

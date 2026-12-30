@@ -133,6 +133,12 @@ npx skills@latest add wxy-hh/qa-workflow            # 按提示选择你的 agen
 | 会话交接 | `/handoff` | 跨人写 `docs/handoff/`，同机写 `.scratch/<feature>/handoff.md`（附 `_qa/state.json` 指针） |
 | 会话复盘 | `/retro` | 以 `_qa/events.jsonl`、审查凭据与工具轨迹为准沉淀改进 |
 
+### 思维快捷键
+
+方案讨论中如果还有可能改变决定的疑点，Agent 可以在回答末尾推荐一条[思维快捷键](./skills/engineering/setup-qa-workflow/templates/prompt-shortcuts.md)。比如讨论自动重试时，可能提示「用二阶思考推演下游变慢后的影响」。可以直接回复「用二阶思考」，建议只有一个时也可以说「按你推荐的来」。忽略建议不会被追问。说「本次会话不要推荐」可暂停提醒，仍能主动使用口令。
+
+新装项目默认启用。已有项目更新技能并重跑 `/setup-qa-workflow` 后，会保留本地 `docs/agents/prompt-shortcuts.md`。旧文档缺少「主动推荐」一节时，按需手动合并该节及所需口令即可启用。见[试用与复盘示例](./docs/guide.md)。
+
 ## 更新、卸载与重装
 
 - **更新**：插件通道用 `claude plugin update qa-workflow@wxy-hh` 或市场源更新；脚本安装方式重跑 `scripts/install.sh`。已安装到宿主仓库的引擎与规范升级时，重跑 `/setup-qa-workflow`（有幂等护栏：已有 `qa-rules.mjs` / `qa-workflow.md` 或核心脚本不直接覆盖，会报告差异供确认）。
